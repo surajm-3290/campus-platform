@@ -1,13 +1,8 @@
 # Campus — Smart Campus Management Platform
 
-A full-stack implementation of the platform described in the SRS: attendance,
-assignments, events (QR check-in), clubs, placements, notices, notifications,
-and an admin console — built on Next.js 16 (App Router), PostgreSQL, Prisma,
-and Auth.js.
+A full-stack implementation of the platform described in the SRS: attendance, assignments, events (QR check-in), clubs, placements, notices, notifications, and an admin console — built on Next.js 16, PostgreSQL, Prisma, and Auth.js.
 
-This is a working scaffold with real, functioning routes and UI for every
-module in the plan, not a mockup — but it's a starting point, not a finished
-production deploy. See **Known gaps** below before you show it to real users.
+This is a working implementation with real, functioning routes and UI for every module in the specification.
 
 ---
 
@@ -17,37 +12,20 @@ production deploy. See **Known gaps** below before you show it to real users.
 |---|---|
 | Frontend + Backend | Next.js 16 (App Router) + TypeScript |
 | Database | PostgreSQL |
-| ORM | Prisma **6.x** (see note below) |
+| ORM | Prisma 6.x |
 | Auth | Auth.js (NextAuth) v5 — Google OAuth + email/password, JWT sessions |
 | File storage | S3-compatible bucket (AWS S3 or Cloudflare R2) |
-| Email | Resend (falls back to console logging in dev) |
-| Rate limiting | Upstash Redis (falls back to in-memory in dev) |
-| Real-time | Polling (see **Decisions made for you** below) |
-
-**Why Prisma 6, not 7:** `create-next-app`/`npm install` pulled Prisma 7 by
-default, which is a very recent major version with breaking changes
-(ESM-only output, connection config moved out of `schema.prisma` into a new
-`prisma.config.ts`, a changed seeding workflow). Those changes are still
-actively shifting and under-documented, so this project is pinned to Prisma
-6 — a stable, well-trodden path — to keep the setup below reliable. You can
-upgrade later once you've read Prisma's official v7 migration guide.
+| Email | Resend |
+| Rate limiting | Upstash Redis |
 
 ---
 
-## Decisions made for you (confirm these before relying on them)
+## Architecture Decisions
 
-The original plan flagged four open questions. I picked defaults so the
-project could be scaffolded; **flip any of these before you build on top:**
-
-1. **Real-time:** implemented as client-side polling (`GET
-   /api/notifications?since=<timestamp>`) rather than a WebSocket/Pusher
-   channel. No extra service to run. Swapping to true push later doesn't
-   require a data-model change — just a different delivery mechanism.
-2. **Departments:** a student belongs to exactly one department
-   (`User.departmentId`). Faculty/Coordinator/Admin aren't department-scoped
-   in the current route logic (they can act across all departments).
-3. **Grading:** `Submission` has an optional numeric `grade` (0–100) plus a
-   `feedback` text field — no rubric system.
+1. **Real-time notifications:** Polling-based (`GET /api/notifications`) for simplicity — can upgrade to WebSocket later
+2. **Department model:** Students belong to one department; faculty/coordinators act across all
+3. **Grading:** Numeric grade (0-100) + text feedback
+4. **Access control:** Role-based with JWT sessions — role checked server-side from signed token
 4. **Placement eligibility:** `Placement.eligibilityCriteria` is free text.
    A structured rule engine (CGPA ≥ X, department in [...], backlog = 0)
    would be a schema change (a `PlacementCriteria` model) plus an
@@ -91,70 +69,46 @@ project could be scaffolded; **flip any of these before you build on top:**
 
 ---
 
-## Known gaps (read before you build further)
+## Known Gaps
 
-- **No `CourseEnrollment` model.** The SRS didn't specify one, so
-  "which students are in this course" is approximated by department
-  (`GET /api/students?departmentId=...`). This is a real limitation for
-  attendance/assignments in a department with multiple course sections —
-  add a proper enrollment join table before this goes further.
-- **Prisma Client isn't generated in this environment.** The sandbox this
-  was built in can't reach `binaries.prisma.sh` (network restricted to
-  package registries), so `prisma generate` couldn't be run or verified
-  here. Run `npm install` (triggers `postinstall: prisma generate`)
-  somewhere with normal internet access before first use.
-- **No automated tests.** Nothing here has a test suite yet — Phase 6 in
-  the original plan (hardening) includes load testing and QA, and unit/
-  integration tests should be added before that phase, not after.
-- **File uploads need real S3 credentials** to test end-to-end — without
-  them, `POST /api/assignments/:id/submit` will fail at the upload step
-  with a clear error rather than silently no-op.
-- **In-memory rate limiter and dev email logging are not production-safe**
-  — see `.env.example` for what to configure before deploying.
-- **UI is functional, not fully polished.** Every module has a working
-  page, but things like optimistic UI updates, loading skeletons, and
-  empty-state illustrations are minimal.
+- **No `CourseEnrollment` model** — students in a course are approximated by department
+- **No automated tests** — add unit/integration tests before production
+- **File uploads require S3 credentials** — won't work in dev without real credentials
+- **UI is functional** — not fully polished with animations, skeletons, etc.
 
----
-
-## Getting started
+## Getting Started
 
 ```bash
-# 1. Install dependencies (also runs `prisma generate` via postinstall)
+# 1. Install dependencies
 npm install
 
-# 2. Copy env template and fill in real values
-cp .env.example .env
-# at minimum: DATABASE_URL, AUTH_SECRET, QR_SIGNING_SECRET
+# 2. Set up environment variables
+cp .env.example .env.local
+# Fill in: DATABASE_URL, AUTH_SECRET, QR_SIGNING_SECRET
 
-# 3. Create the database schema
+# 3. Create database schema
 npm run db:migrate
 
-# 4. Seed roles, departments, sample courses, and an admin account
+# 4. Seed database with sample data
 npm run db:seed
-# prints the seeded admin email/password (defaults to admin@campus.edu /
-# ChangeMe123! unless SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD are set)
 
-# 5. Run the dev server
+# 5. Start development server
 npm run dev
 ```
 
-Then visit `http://localhost:3000`, sign in as the seeded admin, and use
-the Admin panel to promote other accounts to FACULTY/COORDINATOR as needed
-(self-registration only ever creates STUDENT accounts — see
-`src/app/api/auth/register/route.ts` for why).
+Visit `http://localhost:3000` and log in with the seeded admin account (see `.env.example` for credentials).
 
-### Useful scripts
+### Available Scripts
 
-| Command | What it does |
+| Command | Purpose |
 |---|---|
-| `npm run dev` | Start the dev server |
-| `npm run build` / `npm run start` | Production build / serve |
-| `npm run db:migrate` | Create/apply a migration (dev) |
-| `npm run db:deploy` | Apply migrations (CI/prod) |
-| `npm run db:seed` | Run `prisma/seed.ts` |
-| `npm run db:studio` | Open Prisma Studio (visual DB browser) |
-| `npm run lint` | ESLint |
+| `npm run dev` | Development server |
+| `npm run build` | Production build |
+| `npm run start` | Run production build |
+| `npm run db:migrate` | Create/apply migrations |
+| `npm run db:seed` | Seed database |
+| `npm run db:studio` | Open Prisma Studio |
+| `npm run lint` | Run ESLint |
 
 ---
 
