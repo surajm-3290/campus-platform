@@ -1,0 +1,81 @@
+@import "tailwindcss";
+
+/*
+  Design tokens — "campus ledger" direction.
+  A registrar's record book, not a SaaS dashboard template: warm paper,
+  ink navy, a verdigris stamp accent for the signature "module code" marks
+  used throughout the nav and page headers (AT / AS / EV / CL / PL / NO).
+*/
+:root {
+  --paper: #f5f2ea;
+  --paper-raised: #fbfaf6;
+  --ink: #1b2430;
+  --ink-soft: #4b5563;
+  --line: #dad3c3;
+  --stamp: #2f6f62; /* verdigris — primary accent */
+  --stamp-soft: #e4ede9;
+  --gold: #c98a3b; /* secondary accent — badges, warnings */
+  --gold-soft: #f5e9d6;
+  --danger: #b3452f;
+  --danger-soft: #f3e1da;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.font-display {
+  font-family: var(--font-source-serif), Georgia, serif;
+}
+
+.font-mono-label {
+  font-family: var(--font-geist-mono), monospace;
+  letter-spacing: 0.06em;
+}
+
+.stamp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  border: 1px solid var(--stamp);
+  color: var(--stamp);
+  border-radius: 3px;
+  padding: 0.15rem 0.4rem;
+  transform: rotate(-1deg);
+}
+
+.card {
+  background: var(--paper-raised);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+}
